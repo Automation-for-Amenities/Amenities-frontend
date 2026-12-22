@@ -9,6 +9,8 @@ import { PrintOrder } from "@/components/features/PrintOrder";
 import { QrCollectionPass } from "@/components/features/QrCollectionPass";
 import { StatusRoute } from "@/routes/StatusRoute";
 import { useState } from "react";
+import { Orders } from "./components/features/Orders";
+import { Feedback } from "./components/features/Feedback";
 
 function DashboardShell() {
   const { activeSection, user } = useStore();
@@ -28,8 +30,10 @@ function DashboardShell() {
         <TopBar onMenuClick={() => setMobileOpen(true)} />
         <main className="flex-1 p-4 md:p-8 max-w-[1500px] w-full mx-auto">
           {activeSection === "dashboard" && <DashboardHome />}
+          {activeSection === "orders" && <Orders />}
           {activeSection === "print" && <PrintOrder />}
           {activeSection === "qr" && <QrCollectionPass />}
+          {activeSection === "feedback" && <Feedback />}
           {/* other feature sections ... */}
         </main>
       </div>

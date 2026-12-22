@@ -1,4 +1,4 @@
-import { call, uuid, ReqOpts } from "../client";
+import { call, uuid, ReqOpts, callMaybeAuth } from "../client";
 import type {
   Draft,
   DraftItem,
@@ -81,15 +81,17 @@ export const publicApi = {
       retention_hours: number;
     }>("/public/config"),
 
+  /* G-03 — binds the draft to the signed-in user if a token is present;
+     otherwise creates an anonymous guest draft. */
   createDraft: (defaultSettings?: PrintSettings | null) =>
-    call<Draft>("/public/drafts", {
+    callMaybeAuth<Draft>("/public/drafts", {
       method: "POST",
       body: { default_settings: defaultSettings ?? null },
       idempotencyKey: uuid(),
     }),
 
   getDraft: (draftId: string, draftToken: string) =>
-    call<Draft>(`/public/drafts/${draftId}`, { draftToken }),
+    callMaybeAuth<Draft>(`/public/drafts/${draftId}`, { draftToken }),
 
   uploadDraftFile: (
     draftId: string,
@@ -100,20 +102,20 @@ export const publicApi = {
     const fd = new FormData();
     fd.append("file", file);
     if (settings) fd.append("settings", JSON.stringify(settings));
-    return call<{ item: DraftItem; pricing: Pricing }>(
+    return callMaybeAuth<{ item: DraftItem; pricing: Pricing }>(
       `/public/drafts/${draftId}/files`,
       { method: "POST", draftToken, body: fd, idempotencyKey: uuid() },
     );
   },
 
   deleteDraftFile: (draftId: string, draftToken: string, itemId: string) =>
-    call<{ deleted_item_id: string; pricing: Pricing }>(
+    callMaybeAuth<{ deleted_item_id: string; pricing: Pricing }>(
       `/public/drafts/${draftId}/files/${itemId}`,
       { method: "DELETE", draftToken },
     ),
 
   reorderDraft: (draftId: string, draftToken: string, itemIds: string[]) =>
-    call<{ item_id: string; position: number }[]>(
+    callMaybeAuth<{ item_id: string; position: number }[]>(
       `/public/drafts/${draftId}/reorder`,
       { method: "PUT", draftToken, body: { item_ids: itemIds } },
     ),
@@ -123,11 +125,14 @@ export const publicApi = {
     draftToken: string,
     settings: PrintSettings,
   ) =>
-    call<{ draft_id: string }>(`/public/drafts/${draftId}/default-settings`, {
-      method: "PUT",
-      draftToken,
-      body: { settings },
-    }),
+    callMaybeAuth<{ draft_id: string }>(
+      `/public/drafts/${draftId}/default-settings`,
+      {
+        method: "PUT",
+        draftToken,
+        body: { settings },
+      },
+    ),
 
   setItemSettings: (
     draftId: string,
@@ -135,7 +140,7 @@ export const publicApi = {
     itemId: string,
     settings: PrintSettings,
   ) =>
-    call<{ item: DraftItem; pricing: Pricing }>(
+    callMaybeAuth<{ item: DraftItem; pricing: Pricing }>(
       `/public/drafts/${draftId}/files/${itemId}/settings`,
       { method: "PUT", draftToken, body: { settings } },
     ),
@@ -146,7 +151,7 @@ export const publicApi = {
     sourceItemId: string,
     target: "all" | { item_ids: string[] },
   ) =>
-    call<{ items: DraftItem[]; pricing: Pricing }>(
+    callMaybeAuth<{ items: DraftItem[]; pricing: Pricing }>(
       `/public/drafts/${draftId}/apply-settings`,
       {
         method: "POST",
@@ -159,17 +164,20 @@ export const publicApi = {
       },
     ),
 
-  submitDraft: async (
+  /* G-11 — auth-aware. For a logged-in user the body is {} (contact comes
+   from the Bearer profile). For a guest the body carries contact +
+   payment_method + recovery_pin. */
+  submitDraft: (
     draftId: string,
     draftToken: string,
-    payload: SubmitDraftPayload | {},
-  ) => {
-    const raw = await call<RawSubmitResponse>(
-      `/public/drafts/${draftId}/submit`,
-      { method: "POST", draftToken, body: payload, idempotencyKey: uuid() },
-    );
-    return toSubmitResult(raw);
-  },
+    payload: SubmitDraftPayload,
+  ) =>
+    callMaybeAuth<SubmitDraftResult>(`/public/drafts/${draftId}/submit`, {
+      method: "POST",
+      draftToken,
+      body: payload,
+      idempotencyKey: uuid(),
+    }),
 
   /* binary stream for preview — add G-16 backend endpoint */
   draftFile: async (

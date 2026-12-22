@@ -6,12 +6,16 @@ import { useAuth } from "./useAuth";
 import { useDraft } from "./useDraft";
 import { usePresets } from "./usePresets";
 import { useUI } from "./useUI";
+import { useOrders } from "./useOrders";
+import { useFeedback } from "./useFeedback";
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const ui = useUI();
   const auth = useAuth();
   const draft = useDraft();
   const presets = usePresets(auth.token);
+  const order = useOrders({ token: auth.token, lastOrder: draft.lastOrder });
+  const feedback = useFeedback();
 
   const refreshAll = useCallback(async () => {
     await Promise.all([
@@ -65,6 +69,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     submitDraft: draft.submitDraft, // ← fixed by matching types (see §3)
     clearLastOrder: draft.clearLastOrder,
     resetSession,
+
+    //Orders
+    orders: order.orders,
+    ordersLoading: order.loading,
+    ordersError: order.error,
+    loadOrders: order.loadOrders,
+
+    //Feedback
+    submitFeedback: feedback.submitFeedback,
+    feedbackBusy: feedback.busy,
 
     /* presets */
     presets: presets.presets,

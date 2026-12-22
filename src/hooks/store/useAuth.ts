@@ -1,3 +1,4 @@
+// src/hooks/store/useAuth.ts
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   api,
@@ -13,9 +14,24 @@ import { toast } from "sonner";
 import type { User } from "./context";
 
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [role, setRole] = useState<string | null>(null);
+  const initialStored = loadAuth();
+
+  const [user, setUser] = useState<User | null>(() =>
+    initialStored
+      ? {
+          id: initialStored.userId,
+          name: initialStored.name,
+          role: initialStored.role,
+        }
+      : null,
+  );
+  const [token, setToken] = useState<string | null>(
+    () => initialStored?.accessToken ?? null,
+  );
+  const [role, setRole] = useState<string | null>(
+    () => initialStored?.role ?? null,
+  );
+
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bootstrappedRef = useRef(false);
 
@@ -46,35 +62,36 @@ export function useAuth() {
     [syncToken],
   );
 
-  /* bootstrap */
+  /* Bootstrap once: validate the persisted user against /auth/me,
+     but do NOT clear the persisted user on transient failures. */
   useEffect(() => {
     if (bootstrappedRef.current) return;
     bootstrappedRef.current = true;
+
     const stored = loadAuth();
     if (!stored) return;
-    syncToken(stored.accessToken);
-    setRole(stored.role);
-    setUser({ id: stored.userId, name: stored.name, role: stored.role });
+
+    setAccessToken(stored.accessToken);
     scheduleProactiveRefresh(stored);
+
     api.auth
       .me()
       .then((profile) => {
-        setUser({
-          id: profile.user_id,
-          name: profile.full_name,
-          email: profile.email,
-          phone: profile.phone,
-          role: profile.role,
-        });
-        setRole(profile.role);
+        const p: any = profile;
+        const fullName =
+          p?.user?.full_name ?? p?.full_name ?? p?.name ?? stored.name;
+        const userId = p?.user?.user_id ?? p?.user_id ?? p?.id ?? stored.userId;
+        const userRole = p?.user?.role ?? p?.role ?? stored.role;
+
+        setUser({ id: userId, name: fullName, role: userRole });
+        setRole(userRole);
+        saveAuth({ ...stored, name: fullName, role: userRole, userId });
       })
       .catch(() => {
-        clearAuth();
-        syncToken(null);
-        setUser(null);
-        setRole(null);
+        /* Keep the persisted user — only 401-after-refresh should
+           clear it, and that's handled inside authedCall. */
       });
-  }, [syncToken, scheduleProactiveRefresh]);
+  }, [scheduleProactiveRefresh]);
 
   useEffect(
     () => () => {
@@ -142,6 +159,7 @@ export function useAuth() {
   );
 
   const isAuthenticated = !!token && !!user && role !== null;
+
   return {
     user,
     setUser,

@@ -5,6 +5,11 @@ import { StoreProvider } from "@/hooks/useStore";
 import { Toaster } from "sonner";
 import "./index.css";
 
+// src/main.tsx — top of the file, before ReactDOM.createRoot
+try {
+  localStorage.removeItem("printshop.orders.v1");
+} catch {}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <StoreProvider>

@@ -19,18 +19,6 @@ export type Finishing = string;
 export type PaymentMethod = "counter" | "online";
 export type Role = "account_holder" | "operator" | "administrator";
 
-/* draft */
-export type PrintSettings = {
-  paper_size: PaperSize;
-  colour_mode: ColourMode;
-  sides: Sides;
-  copies: number;
-  orientation: Orientation;
-  page_range: string;
-  pages_per_sheet: number;
-  finishing: Finishing;
-};
-
 export type DraftItem = {
   item_id: string;
   position: number;
@@ -41,8 +29,6 @@ export type DraftItem = {
   overridden: boolean;
   line_price: string;
 };
-
-export type Pricing = { currency: string; total: string };
 
 export type Draft = {
   draft_id: string;
@@ -83,17 +69,6 @@ export type SubmitDraftPayload = {
   recovery_pin?: string;
 };
 
-export type OrderStatus =
-  | "uploaded"
-  | "awaiting_payment"
-  | "paid"
-  | "printing"
-  | "ready_for_collection"
-  | "collected"
-  | "expired";
-
-export type PaymentStatus = "unpaid" | "paid";
-
 /** What we persist + render from the G-11 response. */
 export type SubmittedOrderItem = {
   item_id: string;
@@ -113,6 +88,86 @@ export type SubmittedOrder = {
   retention_expires_at: string;
   pricing: Pricing; // { currency, total }
   items: SubmittedOrderItem[];
+};
+
+export type OrderStatus =
+  | "uploaded"
+  | "awaiting_payment"
+  | "paid"
+  | "printing"
+  | "ready_for_collection"
+  | "collected"
+  | "expired";
+
+export type PaymentStatus = "unpaid" | "paid";
+
+export type Pricing = { currency: string; total: string };
+
+export type PrintSettings = {
+  paper_size: string;
+  colour_mode: string;
+  sides: string;
+  copies: number;
+  orientation: string;
+  page_range: string;
+  pages_per_sheet: number;
+  finishing: string;
+};
+
+/* One row from H-01 (GET /me/orders). Matches the server payload exactly. */
+export type OrderSummary = {
+  order_id: string;
+  pickup_code: string;
+  status: OrderStatus;
+  payment_status: PaymentStatus;
+  item_count: number;
+  total: string;
+  contact_name: string | null;
+  contact_phone: string | null;
+  code_status: "active" | "revoked";
+  created_at: string;
+  retention_expires_at: string;
+};
+
+/* The envelope returned by ordersApi.list. */
+export type MyOrdersResponse = {
+  items: OrderSummary[];
+};
+
+/* Full order from H-02. */
+export type OrderItem = {
+  item_id: string;
+  position: number;
+  original_filename: string;
+  page_count: number;
+  page_count_source: string;
+  settings: PrintSettings;
+  line_price: string;
+  printed: boolean;
+};
+
+export type Order = {
+  order_id: string;
+  pickup_code: string;
+  status: OrderStatus;
+  payment_status: PaymentStatus;
+  contact_name: string | null;
+  contact_phone: string | null;
+  code_status: "active" | "revoked";
+  created_at: string;
+  retention_expires_at: string;
+  pricing: Pricing;
+  items: OrderItem[];
+  status_token?: string;
+  status_url?: string;
+};
+
+export type MyOrdersMeta = {
+  request_id?: string;
+  page?: number;
+  page_size?: number;
+  total_items?: number;
+  total_pages?: number;
 };
 
 export type SubmitDraftResult = {
@@ -184,3 +239,4 @@ export type PaymentRecordResult = {
   order_id: string;
   payment_status: PaymentStatus;
 };
+

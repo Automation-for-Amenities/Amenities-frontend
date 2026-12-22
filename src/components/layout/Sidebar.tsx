@@ -19,11 +19,11 @@ import { api } from "@/lib/api";
 import { useEffect } from "react";
 
 const navItems = [
-  { id: "recent", label: "Recent Activity", icon: Clock },
   { id: "print", label: "Print Order", icon: Printer },
-  { id: "live", label: "Live Order", icon: Truck },
-  { id: "estimate", label: "Cost Estimator", icon: Calculator },
-  { id: "campus", label: "Campus Files", icon: Share2 },
+  { id: "orders", label: "My Orders", icon: Clock },
+  // { id: "live", label: "Live Order", icon: Truck },
+  // { id: "estimate", label: "Cost Estimator", icon: Calculator },
+  // { id: "campus", label: "Campus Files", icon: Share2 },
   { id: "qr", label: "QR Pass", icon: QrCode },
   { id: "feedback", label: "Feedback", icon: MessageSquare },
 ];

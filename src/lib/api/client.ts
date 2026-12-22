@@ -148,3 +148,41 @@ export async function authedCall<T>(
     throw err;
   }
 }
+
+/**
+ * Calls an endpoint that accepts an optional Bearer token.
+ * - If the user is signed in: sends Authorization: Bearer <token>.
+ * - If not: sends the request anonymously.
+ * - If a 401 comes back while we did attach a token, retries once via
+ *   refreshAccessToken (same as authedCall).
+ */
+export async function callMaybeAuth<T>(
+  path: string,
+  opts: ReqOpts = {},
+): Promise<T> {
+  const token = opts.token ?? getAccessToken();
+
+  if (!token) {
+    // guest — no Bearer header at all
+    return call<T>(path, opts);
+  }
+
+  try {
+    return await call<T>(path, { ...opts, token });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) {
+      try {
+        const fresh = await refreshAccessToken();
+        return await call<T>(path, { ...opts, token: fresh });
+      } catch (refreshErr) {
+        // Refresh failed — the token is dead. Still try the call anonymously
+        // only if the endpoint is public. For drafts, that's the correct
+        // fallback: the user effectively becomes a guest.
+        clearAuth();
+        setAccessToken(null);
+        return call<T>(path, opts);
+      }
+    }
+    throw err;
+  }
+}

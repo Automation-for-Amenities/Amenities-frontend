@@ -2,6 +2,9 @@ import { createContext, useContext } from "react";
 import type {
   Draft,
   DraftItem,
+  FeedbackPayload,
+  FeedbackResult,
+  OrderSummary,
   Preset,
   Pricing,
   PrintSettings,
@@ -21,6 +24,14 @@ export type User = {
 };
 
 export type Theme = "dark" | "light";
+
+// src/hooks/store/context.ts
+export type OrdersError = {
+  code: string;        // e.g. "NETWORK_ERROR" | "UNAUTHENTICATED" | "HTTP_500"
+  message: string;
+  status?: number;     // optional HTTP status
+};
+
 
 export type Store = {
   /* auth */
@@ -52,6 +63,15 @@ export type Store = {
   submitDraft: (payload: SubmitDraftPayload) => Promise<SubmitDraftResult>;
   clearLastOrder: () => void;
   resetSession: () => void;
+
+  orders: OrderSummary[];
+  ordersError: string | null;
+  ordersLoading: boolean;
+  loadOrders: () => Promise<void>;
+
+  //Feedback
+  submitFeedback: (payload: FeedbackPayload) => Promise<FeedbackResult>;
+  feedbackBusy: boolean;
 
   /* presets */
   presets: Preset[];
